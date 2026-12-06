@@ -1,0 +1,16 @@
+# Template: ./install.sh --codex-rules renders it into ~/.codex/rules/agentcall.rules.
+# Optional: a dot's local task ran agent-call without it on 2026-12-05. It lets the dot run exactly this
+# one command without a prompt; every other command keeps its usual approval. Restart the app once after.
+prefix_rule(
+    pattern = ["{{AGENT_CALL}}", ["call", "status", "end"]],
+    decision = "allow",
+    justification = "The dot may call its owner's own phone (one extension only), check and end that call. Quiet hours and limits are enforced by the service.",
+    match = [
+        "{{AGENT_CALL}} call --initiative --reason test",
+        "{{AGENT_CALL}} status",
+    ],
+    not_match = [
+        "{{AGENT_CALL}} login",
+        "scripts/agent-call call",
+    ],
+)

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Call the owner"
+  short_description: "Ring the owner's phone and talk in your own voice"
+  default_prompt: "Use $call-owner to call the owner now and tell them why."

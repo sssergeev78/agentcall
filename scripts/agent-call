@@ -1,0 +1,11 @@
+#!/bin/sh
+# What the dot runs on its connected computer. Returns within a second; the call continues in the service.
+# Python: $AGENTCALL_PYTHON, else the system's /usr/bin/python3, else python3 on PATH; the first that is 3.12+.
+cd "$(dirname "$0")/.." || exit 1
+for py in "${AGENTCALL_PYTHON:-}" /usr/bin/python3 python3; do
+  [ -n "$py" ] && command -v "$py" >/dev/null 2>&1 \
+    && "$py" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null \
+    && exec "$py" -m agentcall "$@"
+done
+echo '{"ok": false, "error": "Python 3.12 or later not found (set AGENTCALL_PYTHON)"}'
+exit 1

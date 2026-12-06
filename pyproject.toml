@@ -1,0 +1,7 @@
+[project]
+name = "agentcall"
+version = "0.1.0"
+description = "A ChatGPT dot calls the owner's phone in its own voice"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = []

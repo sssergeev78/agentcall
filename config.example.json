@@ -1,0 +1,16 @@
+{
+ "dot_driver": "chrome",
+ "dot_url": "https://chatgpt.com/dots/home",
+ "ui_language": "en",
+ "virtual_display": ":77",
+ "inbound_port": 9103,
+ "credentials": "~/.config/agentcall/trunk.json",
+ "asterisk_root": "~/.local/share/agentcall/asterisk-root",
+ "xvfb": "~/.local/share/agentcall/xvfb/root/usr/bin/Xvfb",
+ "chrome": null,
+ "profile": "~/.local/share/agentcall/chrome-profile",
+ "ring_seconds": 55,
+ "max_minutes": 30,
+ "labels": {},
+ "rules": {"timezone": null, "quiet_hours": ["22:00", "08:00"], "initiative_per_day": 4, "cooldown_minutes_after_missed": 10}
+}

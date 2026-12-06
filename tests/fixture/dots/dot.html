@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>fake dot</title>
+<!-- Mimics only the call controls dot-phone-call relies on. -->
+<button aria-label="Start call" id="start">Call</button>
+<div id="w"></div>
+<script>
+const w = document.getElementById('w'), start = document.getElementById('start');
+let t0 = 0, timer = null;
+start.onclick = () => {
+  start.style.display = 'none';
+  w.innerHTML = '<button aria-label="Hang up" id="hang">End</button>';
+  document.getElementById('hang').onclick = stop;
+  setTimeout(() => {   // the call widget with a running timer appears after the voice connects
+    const m = document.createElement('div'); m.setAttribute('role', 'button');
+    m.setAttribute('aria-label', 'Move call controls'); w.appendChild(m); t0 = Date.now();
+    timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000);
+      m.textContent = 'Dot00:' + String(s).padStart(2, '0') + 'Drag to a corner'; }, 200);
+  }, 800);
+  window.micPromise = navigator.mediaDevices?.getUserMedia({audio: true}).then(() => 'ok', e => e.name);
+};
+function stop() { clearInterval(timer); w.innerHTML = ''; start.style.display = ''; }
+</script>

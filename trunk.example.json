@@ -1,0 +1,9 @@
+{
+ "login": "CHANGE_ME",
+ "password": "CHANGE_ME",
+ "peer_extension": "100",
+ "server": "pbx.zadarma.com",
+ "transport": "tls",
+ "media_encryption": "sdes",
+ "networks": []
+}
