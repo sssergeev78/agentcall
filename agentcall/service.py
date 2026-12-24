@@ -377,6 +377,26 @@ class Service:
         return {"ok": True, "login": "window open on this computer's screen; it closes by itself after a fresh sign-in, "
                                      "or close it yourself when the dot's page is shown"}
 
+    def login_if_needed(self) -> dict:
+        """Opt-in graphical-login check; never signs in or clicks a challenge for the owner.
+
+        Serialize with incoming/outgoing call admission and self-test. Old persisted health by
+        itself, a transient page reload, or any unrelated outage is not a reason to open Chrome.
+        """
+        with self.lock:
+            if self.call or self.testing or self.login_until is not None or self.page.get("active"):
+                return {"ok": True, "skipped": "busy"}
+            reason = self.health.get("reason")
+            if (not self._health_written or self.health.get("ok") is not False
+                    or reason not in ("signed_out", "browser_check")):
+                return {"ok": True, "skipped": "no confirmed sign-in problem"}
+            if self._health_reason() != reason:
+                return {"ok": True, "skipped": "sign-in state changed"}
+            env = desktop_env()
+            if not (env.get("DISPLAY") or env.get("WAYLAND_DISPLAY")):
+                return {"ok": True, "skipped": "no graphical session"}
+            return self.login()
+
     def _check_login(self) -> None:
         done = self.dot.signed_in(since=getattr(self, "login_started", None))   # fresh sign-in or Cloudflare pass
         if done or time.monotonic() > self.login_until or (self.dot.login_proc and self.dot.login_proc.poll() is not None):
@@ -685,7 +705,8 @@ def serve(svc: "Service | None" = None, path: Path = SOCKET, stop: threading.Eve
     srv.settimeout(0.5)
     commands = {"call": lambda r: svc.request_call(str(r.get("reason", "")), bool(r.get("initiative"))),
                 "end": lambda r: svc.end(), "inspect": lambda r: svc.inspect(), "selftest": lambda r: svc.selftest(),
-                "login": lambda r: svc.login(), "discover": lambda r: svc.discover(),
+                "login": lambda r: svc.login(), "login-if-needed": lambda r: svc.login_if_needed(),
+                "discover": lambda r: svc.discover(),
                 "status": lambda r: svc.status()}
 
     def handle(c: socket.socket) -> None:

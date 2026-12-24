@@ -7,6 +7,7 @@
   python3 -m agentcall discover                               press the dot's call button once, record its controls
   python3 -m agentcall selftest                               audio through Chrome both ways, no phone
   python3 -m agentcall login                                  plain window on this computer's screen for the one-time sign-in
+  python3 -m agentcall login-if-needed                        open manual sign-in only for a confirmed login problem
   python3 -m agentcall doctor                                 what this machine still needs, with the fix for each item
   python3 -m agentcall install [--system] ...                 set this machine up (what ./install.sh runs)
   python3 -m agentcall serve                                  the resident service (systemd user unit)
@@ -41,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("call")
     c.add_argument("--reason", default="")
     c.add_argument("--initiative", action="store_true", help="the dot decided to call (quiet hours and daily limit apply)")
-    for name in ("status", "end", "inspect", "selftest", "login", "discover", "serve", "doctor"):
+    for name in ("status", "end", "inspect", "selftest", "login", "login-if-needed", "discover", "serve", "doctor"):
         sub.add_parser(name)
     sub.add_parser("install", add_help=False)
     a, rest = p.parse_known_args(argv)
@@ -61,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     req = {"cmd": a.cmd}
     if a.cmd == "call":
         req.update(reason=a.reason, initiative=a.initiative)
-    rep = ask(req, timeout=70 if a.cmd in ("inspect", "selftest", "discover") else 5)
+    rep = ask(req, timeout=70 if a.cmd in ("inspect", "selftest", "discover", "login-if-needed") else 5)
     print(json.dumps(rep, ensure_ascii=False, indent=1))
     return 0 if rep.get("ok", True) else 1
 

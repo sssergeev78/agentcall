@@ -208,6 +208,15 @@ def unit_text() -> str:
                   {"CHECKOUT": str(CHECKOUT), "PYTHON": sys.executable or "/usr/bin/python3"})
 
 
+def login_unit_text(name: str) -> str:
+    # systemd treats percent signs as specifiers, even in quoted paths.
+    def unit_path(path: Path | str) -> str:
+        return '"' + str(path).replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%').replace('$', '$$') + '"'
+
+    return render((CHECKOUT / "systemd" / name).read_text(),
+                  {"CHECKOUT": str(CHECKOUT).replace("%", "%%"), "PYTHON": unit_path(sys.executable or "/usr/bin/python3")})
+
+
 def skill_values(cfg: dict) -> dict[str, str]:
     rules = cfg["rules"]
     quiet = rules.get("quiet_hours") or ["--", "--"]
@@ -293,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
                                                      "when that ChatGPT/Codex home exists)")
     ap.add_argument("--codex-rules", action="store_true", help=f"also write {CODEX}/rules/agentcall.rules (optional)")
     ap.add_argument("--no-service", action="store_true", help="do not enable or start the systemd user service")
+    ap.add_argument("--autostart-login", action="store_true",
+                    help="at graphical login, open manual ChatGPT sign-in only when needed (opt-in)")
     ap.add_argument("--check", action="store_true", help="only run the doctor")
     args = ap.parse_args(argv)
 
@@ -333,6 +344,10 @@ def main(argv: list[str] | None = None) -> int:
     was_link = unit.is_symlink()
     if write_file(unit, unit_text()):
         say(f"unit written: {unit}" + (" (it was a link into the checkout)" if was_link else ""))
+    if args.autostart_login:
+        for name in ("agentcall-login.service", "agentcall-login.timer"):
+            if write_file(UNIT_DIR / name, login_unit_text(name)):
+                say(f"unit written: {UNIT_DIR / name}")
     if not systemctl("daemon-reload"):
         say(f"systemctl --user is not reachable here; start the service with: {AGENT_CALL} serve")
     else:
@@ -348,6 +363,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             ok = systemctl("enable", "--now", "agentcall")
             say("service enabled and started" if ok else "could not start the service: journalctl --user -u agentcall")
+        if args.autostart_login and not args.no_service:
+            if systemctl("enable", "agentcall-login.timer"):
+                say("login check enabled for the next graphical session; no window opened now")
+            else:
+                say("could not enable login check: systemctl --user enable agentcall-login.timer")
 
     # 4. the dot's skill (and, if asked, the optional allow rule)
     target = args.skill_dir or (CODEX / "skills/call-owner" if CODEX.is_dir() else None)

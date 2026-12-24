@@ -77,6 +77,29 @@ Then:
    Chrome both ways, no phone) and `scripts/agent-call call --reason test`.
 4. Tell your dot about its new skill (an example message is near the end of this file).
 
+### Optional: check sign-in automatically after graphical login
+
+The resident service already starts at boot when enabled. On a systemd desktop, opt in to a
+separate **manual sign-in check** with:
+
+```sh
+./install.sh --autostart-login
+```
+
+The user timer is enabled for the next graphical session and waits 150 seconds for the
+service and its health checks. It only opens the normal sign-in window for a confirmed
+`signed_out` or `browser_check` problem. Healthy, busy, unknown, headless and unrelated
+outage states are left alone. The owner still signs in or passes the browser check by hand;
+no passwords, automated verification, calls or retries are involved. An already running
+service is not restarted; on an upgrade the new command becomes available when the service
+is next restarted normally. A graphical session must activate `graphical-session.target`;
+headless or unsupported desktops can continue to use `scripts/agent-call login`.
+
+To disable the optional check (the calling service remains enabled):
+```sh
+systemctl --user disable --now agentcall-login.timer
+```
+
 ## SIP provider (`trunk.json`)
 
 | key | default | meaning |

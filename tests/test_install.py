@@ -184,6 +184,36 @@ class InstallEdges(unittest.TestCase):
             self.assertIn(f"WorkingDirectory={installer.CHECKOUT}", unit.read_text())
             self.assertIn("{{CHECKOUT}}", template.read_text())         # the template itself untouched
 
+    def test_optional_login_timer_not_enabled_by_default(self):
+        with Home() as h:
+            from agentcall import installer
+            with mock.patch.object(installer, "systemctl", return_value=True) as ctl:
+                self.run_installer(h)
+            self.assertFalse((h.home / ".config/systemd/user/agentcall-login.timer").exists())
+            self.assertNotIn(mock.call("enable", "agentcall-login.timer"), ctl.call_args_list)
+
+    def test_optional_login_timer_enabled_for_next_graphical_session(self):
+        with Home() as h:
+            from agentcall import installer
+            with mock.patch.object(installer, "systemctl", return_value=True) as ctl:
+                self.run_installer(h, ["--autostart-login"])
+            directory = h.home / ".config/systemd/user"
+            timer = (directory / "agentcall-login.timer").read_text()
+            unit = (directory / "agentcall-login.service").read_text()
+            self.assertIn("OnActiveSec=150s", timer)
+            self.assertIn("WantedBy=graphical-session.target", timer)
+            self.assertIn("-m agentcall login-if-needed", unit)
+            self.assertNotIn("{{", unit)
+            self.assertIn(mock.call("enable", "agentcall-login.timer"), ctl.call_args_list)
+            self.assertNotIn(mock.call("enable", "--now", "agentcall-login.timer"), ctl.call_args_list)
+
+    def test_no_service_does_not_enable_login_timer(self):
+        with Home() as h:
+            from agentcall import installer
+            with mock.patch.object(installer, "systemctl", return_value=True) as ctl:
+                self.run_installer(h, ["--autostart-login", "--no-service"])
+            self.assertNotIn(mock.call("enable", "agentcall-login.timer"), ctl.call_args_list)
+
     def test_no_systemctl_no_crash(self):
         with Home() as h:
             rc, out = self.run_installer(h, ["--no-service"],

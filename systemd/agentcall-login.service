@@ -1,0 +1,12 @@
+# Optional manual-login check; rendered by install.sh --autostart-login.
+[Unit]
+Description=AgentCall: check whether manual ChatGPT sign-in is needed
+After=agentcall.service graphical-session.target
+PartOf=graphical-session.target
+ConditionUser=!root
+
+[Service]
+Type=oneshot
+WorkingDirectory={{CHECKOUT}}
+ExecStart={{PYTHON}} -m agentcall login-if-needed
+TimeoutStartSec=90s

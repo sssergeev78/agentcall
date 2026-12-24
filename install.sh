@@ -1,6 +1,6 @@
 #!/bin/sh
 # Make this machine an agentcall node. Unprivileged by default; --system uses sudo apt-get.
-#   ./install.sh [--system] [--dot-url https://chatgpt.com/dots/...] [--language ru] [--no-service] [--check]
+#   ./install.sh [--system] [--dot-url https://chatgpt.com/dots/...] [--language ru] [--no-service] [--autostart-login] [--check]
 # Python: $AGENTCALL_PYTHON, else /usr/bin/python3, else python3 on PATH; the first that is 3.12+ (the
 # service and scripts/agent-call use the same rule).
 set -eu
